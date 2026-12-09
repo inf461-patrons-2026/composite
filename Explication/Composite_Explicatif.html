@@ -1,0 +1,135 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Composite</title><style>
+@page { size: A4; margin: 18mm 17mm 19mm 17mm;
+  @top-left { content: "INF461 — Patrons de structuration"; font-family:'Liberation Serif',serif; font-size:8.5pt; color:#555; }
+  @top-right { content: "NGA YENDE Ali Junior — 23U2406"; font-family:'Liberation Serif',serif; font-size:8.5pt; color:#555; }
+  @bottom-right { content: "Page " counter(page) " / " counter(pages); font-family:'Liberation Serif',serif; font-size:8.5pt; color:#555; }
+}
+* { box-sizing: border-box; }
+body { margin:0; color:#111; font-family:'Liberation Serif','DejaVu Serif',serif; font-size:10.8pt; line-height:1.5; }
+h1 { color:#000; font-size:17pt; margin:0 0 4mm 0; padding-bottom:1.5mm; border-bottom:0.6pt solid #444; }
+h2 { color:#000; font-size:13pt; margin:6mm 0 2.5mm 0; }
+h3 { color:#000; font-size:11.5pt; margin:4mm 0 1.5mm 0; }
+p { margin:0 0 3mm 0; text-align:justify; }
+ul { margin:2mm 0 3mm 0; padding-left:6mm; }
+li { margin:1mm 0; }
+table { border-collapse:collapse; width:100%; margin:2mm 0 4mm 0; font-size:9.8pt; }
+th,td { border:0.5pt solid #777; padding:1.6mm 2mm; text-align:left; vertical-align:top; }
+th { background:#eee; }
+code { font-family:'Liberation Mono',monospace; font-size:9.2pt; background:#f2f2f2; padding:0 0.8mm; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+figure { margin:4mm 0 5mm 0; text-align:center; break-inside:avoid; }
+figure img { max-width:100%; max-height:150mm; border:0.5pt solid #888; padding:1.5mm; background:#fff; }
+figcaption { font-size:9.5pt; font-style:italic; color:#333; margin-top:2mm; }
+.code-block { border:0.5pt solid #888; background:#f7f7f7; margin:3mm 0 4mm 0; break-inside:avoid; }
+.code-title,.out-title { padding:1.6mm 3mm; font-size:9pt; font-weight:bold; border-bottom:0.4pt solid #bbb; }
+.code-block pre { padding:2.6mm 3.2mm; font-family:'Liberation Mono',monospace; font-size:8.6pt; line-height:1.4; }
+.out-block { border:0.5pt solid #888; background:#f5f5f5; margin:3mm 0 4mm 0; break-inside:avoid; }
+.out-block pre { padding:2.6mm 3.2mm; font-family:'Liberation Mono',monospace; font-size:8.6pt; line-height:1.4; }
+.small { font-size:9.5pt; color:#444; }
+</style></head><body><h1>Composite</h1>
+<p><strong>Objectif.</strong> Composer des objets en structures arborescentes (hiérarchies composants/composés) et permettre au client de traiter de façon uniforme un objet simple (feuille) et un ensemble d'objets (composite).</p>
+
+<h2>1. Nom du patron</h2><p><strong>Composite</strong> — patron de <em>structuration</em>.</p>
+
+<h2>2. Modèle générique</h2>
+<table>
+<tr><th>Participant</th><th>Rôle</th><th>Dans notre exemple</th></tr>
+<tr><td><strong>Component</strong></td><td>Déclare l'interface commune (opérations métier + gestion des enfants).</td><td><code>Element</code></td></tr>
+<tr><td><strong>Leaf</strong></td><td>Objet simple, sans enfant ; implémente le comportement élémentaire.</td><td><code>Fichier</code>, <code>FichierTXT</code>, <code>FichierPDF</code></td></tr>
+<tr><td><strong>Composite</strong></td><td>Contient des enfants, stocke/gère ses fils et retransmet les requêtes de façon récursive.</td><td><code>Dossier</code></td></tr>
+<tr><td><strong>Client</strong></td><td>Manipule les objets à travers l'interface <code>Element</code>.</td><td><code>Client</code></td></tr>
+</table>
+<p>L'interface <code>Element</code> déclare <code>decrire()</code> ainsi que <code>ajouter</code>, <code>supprimer</code> et <code>obtenir</code>. Les opérations de gestion des enfants sont définies par défaut dans le composant (elles lèvent une exception pour une feuille) et réellement implémentées par <code>Dossier</code>. Le client n'a ainsi qu'une seule référence à manipuler : un <code>Element</code>.</p>
+
+<h2>3. Exemple du cours</h2>
+<p>Le système de gestion de fichiers gère des dossiers et des fichiers. Chaque élément possède un <code>nom</code> et un <code>type</code> (<code>txt</code>, <code>pdf</code> ou <code>dossier</code>). Un dossier peut contenir des sous-dossiers et des fichiers, et <code>decrire()</code> sur un dossier affiche en plus la description de tous ses éléments. On ajoute, supprime et récupère un élément par son indice.</p>
+<figure><img src="../Diagrammes/Composite_cours.png" alt="Diagramme de classes — Composite du cours"><figcaption>Diagramme de classes — Composite (exemple du cours : dossiers / fichiers TXT et PDF)</figcaption></figure>
+<div class="code-block"><div class="code-title">Code Java — exemple du cours</div><pre><code>public abstract class Element {                 // Component
+    protected String nom, type;
+    public abstract void decrire(String indentation);
+    public void decrire() { decrire(""); }
+    public void ajouter(Element e)    { throw new UnsupportedOperationException(); }
+    public void supprimer(Element e)  { throw new UnsupportedOperationException(); }
+    public Element obtenir(int i)     { throw new UnsupportedOperationException(); }
+}
+
+public abstract class Fichier extends Element { // Leaf (commun)
+    protected Fichier(String nom, String type) { super(nom, type); }
+    public void decrire(String indentation) {
+        System.out.println(indentation + "Fichier " + type.toUpperCase() + " : " + nom);
+    }
+}
+public class FichierTXT extends Fichier { public FichierTXT(String nom) { super(nom, "txt"); } }
+public class FichierPDF extends Fichier { public FichierPDF(String nom) { super(nom, "pdf"); } }
+
+public class Dossier extends Element {          // Composite
+    private final List&lt;Element&gt; elements = new ArrayList&lt;&gt;();
+    public void ajouter(Element e)   { elements.add(e); }
+    public void supprimer(Element e) { elements.remove(e); }
+    public Element obtenir(int i)    { return elements.get(i); }
+    public void decrire(String indentation) {
+        System.out.println(indentation + "Dossier : " + nom + " (" + elements.size() + ")");
+        for (Element e : elements) e.decrire(indentation + "    ");
+    }
+}</code></pre></div>
+<div class="out-block"><div class="out-title">Sortie console — exemple du cours</div><pre>=== Exemple du cours : Composite (gestion de fichiers) ===
+Dossier : racine (2 element(s))
+    Dossier : cours (2 element(s))
+        Fichier TXT : notes.txt
+        Fichier PDF : support.pdf
+    Dossier : tp (2 element(s))
+        Fichier PDF : enonce.pdf
+        Fichier TXT : reponses.txt
+
+-- obtenir(1) sur racine --
+Element d'indice 1 : tp
+
+-- supprimer(enonce) dans tp --
+Dossier : tp (1 element(s))
+        Fichier TXT : reponses.txt</pre></div>
+
+<h2>4. Exemple modifié</h2>
+<p>La variante ajoute un troisième type de fichier : <code>FichierDOCX</code>. Il suffit d'une nouvelle classe feuille qui étend <code>Fichier</code> ; ni <code>Element</code>, ni <code>Dossier</code>, ni le client ne sont modifiés dans leur logique. On vérifie aussi qu'une feuille refuse l'ajout d'enfant.</p>
+<figure><img src="../Diagrammes/Composite_modifie.png" alt="Diagramme de classes — Composite avec FichierDOCX"><figcaption>Diagramme de classes — Composite (exemple modifié : ajout de <code>FichierDOCX</code>)</figcaption></figure>
+<div class="code-block"><div class="code-title">Code Java — exemple modifié</div><pre><code>public class FichierDOCX extends Fichier {       // Nouvelle feuille
+    public FichierDOCX(String nom) { super(nom, "docx"); }
+}
+
+// Client : on ajoute simplement un FichierDOCX au dossier
+FichierDOCX memoire = new FichierDOCX("memoire.docx");
+tp.ajouter(memoire);
+racine.decrire();
+
+// Une feuille ne peut pas contenir d'element
+try { notes.ajouter(new FichierTXT("interdit.txt")); }
+catch (UnsupportedOperationException e) { System.out.println("Refus : " + e.getMessage()); }</code></pre></div>
+<div class="out-block"><div class="out-title">Sortie console — exemple modifié</div><pre>=== Exemple modifie : Composite (ajout de FichierDOCX) ===
+Dossier : racine (2 element(s))
+    Dossier : cours (2 element(s))
+        Fichier TXT : notes.txt
+        Fichier PDF : support.pdf
+    Dossier : tp (3 element(s))
+        Fichier PDF : enonce.pdf
+        Fichier TXT : reponses.txt
+        Fichier DOCX : memoire.docx
+
+-- obtenir(2) sur tp --
+Element d'indice 2 : memoire.docx
+
+-- ajout interdit sur une feuille --
+Refus : Un fichier ne peut pas contenir d'elements</pre></div>
+
+<h2>5. Analyse du choix du modèle générique</h2>
+<p>Le modèle générique retenu est celui du Composite « classique » : un <code>Component</code> abstrait, des <code>Leaf</code> et un <code>Composite</code> qui référence des <code>Component</code>. Ce choix se justifie ainsi :</p>
+<ul>
+<li><strong>Traitement uniforme.</strong> Le client manipule un <code>Element</code>, qu'il soit un fichier ou un dossier. <code>decrire()</code> fonctionne de la même façon sur les deux grâce au polymorphisme et à la récursivité de <code>Dossier.decrire()</code>.</li>
+<li><strong>Structure récursive.</strong> <code>Dossier</code> contient une liste d'<code>Element</code> : un dossier peut donc contenir des dossiers, ce qui construit naturellement l'arborescence demandée (sous-répertoires imbriqués).</li>
+<li><strong>Opérations de gestion dans le composant.</strong> Déclarer <code>ajouter</code>/<code>supprimer</code>/<code>obtenir</code> dans <code>Element</code> permet au client de traiter tous les nœuds de la même manière ; les feuilles les refusent par défaut (<code>UnsupportedOperationException</code>).</li>
+<li><strong>Ouvert/fermé.</strong> Ajouter <code>FichierDOCX</code> ne demande qu'une nouvelle feuille : le composite et le client restent inchangés, ce qui prouve la souplesse du modèle.</li>
+</ul>
+<p>Une simple liste plate dans le client aurait obligé à distinguer explicitement dossiers et fichiers et à recoder la récursivité à chaque traitement ; le Composite encapsule cette complexité derrière l'interface <code>Element</code>.</p>
+
+<h2>6. Observations</h2>
+<p>Le point délicat est le placement des opérations de gestion des enfants : les mettre dans le <code>Component</code> offre l'uniformité mais expose des méthodes non pertinentes sur les feuilles (ici refusées par exception). L'affichage indenté montre bien la récursivité : chaque niveau ajoute une indentation, sans que le client ait à connaître la profondeur de l'arbre.</p>
+<p class="small" style="margin-top:8mm;text-align:center;">INF461 — Patrons de structuration — NGA YENDE Ali Junior — 23U2406</p>
+</body></html>
